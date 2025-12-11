@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Clipculture Booking</title>
+
+<style>
+    body {
+        margin: 0;
+        font-family: system-ui, sans-serif;
+        background: #0d0f15;
+        color: #ffffff;
+        padding: 20px;
+    }
+
+    .container {
+        max-width: 480px;
+        margin: auto;
+        background: #11131a;
+        padding: 22px;
+        border-radius: 16px;
+        box-shadow: 0 0 20px rgba(0,0,0,0.4);
+    }
+
+    h1 {
+        margin: 0;
+        font-size: 26px;
+        color: #ff7a00;
+    }
+
+    .subtitle {
+        margin-top: 4px;
+        font-size: 15px;
+        opacity: 0.75;
+    }
+
+    label {
+        display: block;
+        margin-top: 18px;
+        font-size: 15px;
+        opacity: 0.85;
+    }
+
+    select, input {
+        width: 100%;
+        margin-top: 6px;
+        padding: 12px;
+        border-radius: 10px;
+        border: none;
+        background: #1b1d27;
+        color: white;
+        font-size: 15px;
+    }
+
+    .addon-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        background: #161823;
+        padding: 12px 14px;
+        border-radius: 12px;
+        margin: 8px 0 16px;
+        font-size: 15px;
+    }
+
+    .addon-row input[type="checkbox"] {
+        width: 20px;
+        height: 20px;
+        accent-color: #ff7a00;
+    }
+
+    .summary {
+        margin-top: 8px;
+        opacity: 0.85;
+        font-size: 15px;
+    }
+
+    button {
+        width: 100%;
+        margin-top: 22px;
+        padding: 16px;
+        background: #ff7a00;
+        border: none;
+        border-radius: 12px;
+        font-size: 18px;
+        font-weight: 600;
+        color: white;
+    }
+
+</style>
+</head>
+
+<body>
+<div class="container">
+    <h1>Sam Zuluaga</h1>
+    <div class="subtitle">Professional barber services in Brisbane.</div>
+
+    <!-- DATE -->
+    <label>Preferred date</label>
+    <input type="date" id="date" />
+
+    <!-- TIME -->
+    <label>Time</label>
+    <select id="time"></select>
+
+    <!-- SERVICE -->
+    <label>Choose a service</label>
+    <select id="service"></select>
+
+    <!-- ADDON WAXING -->
+    <div class="addon-row">
+        <input type="checkbox" id="waxing">
+        <label for="waxing">Add Ears & Nose Waxing (+5 min · +$5)</label>
+    </div>
+
+    <!-- NAME -->
+    <label>Your name</label>
+    <input type="text" id="clientName" placeholder="John Smith" />
+
+    <!-- PHONE -->
+    <label>Phone number</label>
+    <input type="tel" id="phone" placeholder="04..." />
+
+    <!-- SUMMARY -->
+    <div class="summary" id="summaryText">Approx. time — 40 min · Total $45</div>
+
+    <!-- BUTTON -->
+    <button id="bookBtn">BOOK NOW</button>
+</div>
+
+<script>
+/* ============================
+      SERVICE DEFINITIONS
+============================ */
+const weekdayServices = [
+    {name: "Zero · Skin fade — 40 min ($45)", time: 40, price: 45},
+    {name: "Haircut — 30 min ($40)", time: 30, price: 40},
+    {name: "Skin fade + beard trim — 1 h ($60)", time: 60, price: 60},
+    {name: "Haircut + beard trim — 50 min ($50)", time: 50, price: 50},
+    {name: "Buzz cut — 20 min ($30)", time: 20, price: 30},
+    {name: "Buzz cut zero · skin fade — 30 min ($40)", time: 30, price: 40},
+    {name: "Restyle — 45 min ($45)", time: 45, price: 45},
+    {name: "Beard trim — 20 min ($25)", time: 20, price: 25},
+    {name: "Kids cut — 30 min ($35)", time: 30, price: 35}
+];
+
+const sundayServices = [
+    {name: "Sunday · Zero · skin fade — 40 min ($55)", time: 40, price: 55},
+    {name: "Sunday · Haircut — 30 min ($50)", time: 30, price: 50},
+    {name: "Sunday · Skin fade + beard trim — 1 h ($70)", time: 70, price: 70},
+    {name: "Sunday · Haircut + beard trim — 50 min ($60)", time: 50, price: 60},
+    {name: "Sunday · Buzz cut — 20 min ($35)", time: 20, price: 35},
+    {name: "Sunday · Buzz cut zero · skin fade — 30 min ($45)", time: 30, price: 45},
+    {name: "Sunday · Restyle — 45 min ($55)", time: 45, price: 55},
+    {name: "Sunday · Beard trim — 20 min ($30)", time: 20, price: 30},
+    {name: "Sunday · Kids cut — 30 min ($40)", time: 30, price: 40}
+];
+
+/* ============================
+      SCHEDULE RULES
+============================ */
+function getSchedule(date) {
+    const d = new Date(date).getDay();
+
+    return {
+        0: ["5:00 PM", "7:30 PM"],   // Sunday
+        2: ["6:00 PM", "10:00 PM"],  // Tuesday
+        3: ["6:00 PM", "10:00 PM"],  // Wednesday
+        4: ["9:00 PM", "11:00 PM"],  // Thursday
+        5: ["9:00 AM", "10:00 PM"],  // Friday
+        6: ["5:30 PM", "11:00 PM"],  // Saturday
+    }[d] || null;
+}
+
+/* ============================
+      POPULATE TIME OPTIONS
+============================ */
+function buildTimeOptions(date) {
+    const timeSelect = document.getElementById("time");
+    timeSelect.innerHTML = "";
+
+    const schedule = getSchedule(date);
+    if (!schedule) {
+        timeSelect.innerHTML = "<option>No availability</option>";
+        return;
+    }
+
+    const [start, end] = schedule;
+    let current = new Date(`2000-01-01 ${start}`);
+    const limit = new Date(`2000-01-01 ${end}`);
+
+    while (current <= limit) {
+        timeSelect.innerHTML += `<option>${current.toLocaleTimeString([], {hour: 'numeric', minute:'2-digit'})}</option>`;
+        current.setMinutes(current.getMinutes() + 15);
+    }
+}
+
+/* ============================
+      POPULATE SERVICES
+============================ */
+function buildServiceOptions(date) {
+    const serviceSelect = document.getElementById("service");
+    serviceSelect.innerHTML = "";
+
+    const day = new Date(date).getDay();
+    const list = (day === 0) ? sundayServices : weekdayServices;
+
+    list.forEach(s => {
+        serviceSelect.innerHTML += `<option>${s.name}</option>`;
+    });
+}
+
+/* ============================
+      CALCULATE SUMMARY
+============================ */
+function updateSummary() {
+    const date = document.getElementById("date").value;
+    if (!date) return;
+
+    const serviceText = document.getElementById("service").value;
+    const waxing = document.getElementById("waxing").checked;
+
+    const day = new Date(date).getDay();
+    const list = (day === 0) ? sundayServices : weekdayServices;
+
+    const service = list.find(s => s.name === serviceText);
+
+    let time = service.time;
+    let price = service.price;
+
+    if (waxing) {
+        time += 5;
+        price += 5;
+    }
+
+    document.getElementById("summaryText").textContent =
+        `Approx. time — ${time} min · Total $${price}`;
+}
+
+/* ============================
+      EVENT LISTENERS
+============================ */
+document.getElementById("date").addEventListener("change", (e) => {
+    buildTimeOptions(e.target.value);
+    buildServiceOptions(e.target.value);
+    updateSummary();
+});
+
+document.getElementById("service").addEventListener("change", updateSummary);
+document.getElementById("waxing").addEventListener("change", updateSummary);
+
+document.getElementById("time").addEventListener("change", updateSummary);
+
+document.getElementById("bookBtn").addEventListener("click", () => {
+    alert("Booking preview only — WhatsApp integration not enabled yet.");
+});
+</script>
+
+</body>
+</html>
